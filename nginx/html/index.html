@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microservice UAS - Test Auth</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            padding: 20px;
+        }
+        .box {
+            padding: 20px;
+            border: 1px solid #aaa;
+            margin-bottom: 20px;
+            width: 350px;
+        }
+        input {
+            margin-bottom: 10px;
+            padding: 8px;
+            width: 90%;
+        }
+        button {
+            padding: 10px;
+            width: 100%;
+            cursor: pointer;
+        }
+        pre {
+            background: #eee;
+            padding: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Test API Gateway & Auth Service</h1>
+
+    <!-- REGISTER -->
+    <div class="box">
+        <h3>Register</h3>
+        <input id="reg_user" placeholder="username" />
+        <input id="reg_pass" type="password" placeholder="password" />
+        <button onclick="register()">Register</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="box">
+        <h3>Login</h3>
+        <input id="log_user" placeholder="username" />
+        <input id="log_pass" type="password" placeholder="password" />
+        <button onclick="login()">Login</button>
+    </div>
+
+    <h3>Output:</h3>
+    <pre id="output"></pre>
+
+    <script>
+        // Gateway kamu listen di port 80 → compose map ke port 8080
+        const API = "http://localhost:8080/api";
+
+        function show(data) {
+            document.getElementById("output").textContent =
+                JSON.stringify(data, null, 2);
+        }
+
+        async function register() {
+            const res = await fetch(`${API}/auth/register`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    username: document.getElementById("reg_user").value,
+                    password: document.getElementById("reg_pass").value
+                })
+            });
+
+            show(await res.json());
+        }
+
+        async function login() {
+            const res = await fetch(`${API}/auth/login`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    username: document.getElementById("log_user").value,
+                    password: document.getElementById("log_pass").value
+                })
+            });
+
+            show(await res.json());
+        }
+    </script>
+
+</body>
+</html>

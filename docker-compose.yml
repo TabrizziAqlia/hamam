@@ -1,0 +1,97 @@
+version: "3.9"
+
+services:
+  # ============================
+  # API GATEWAY (NGINX)
+  # ============================
+  api-gateway:
+    image: nginx:alpine
+    container_name: api-gateway
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      # TAMBAHAN BARU DI BAWAH INI:
+      - ./index.html:/usr/share/nginx/html/index.html:ro
+    depends_on:
+      - auth-service
+      - acad-service
+    networks:
+      - internal-net
+  # ============================
+  # AUTH SERVICE (NODE)
+  # ============================
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      MONGO_URI: mongodb://auth-db:27017/auth
+      JWT_SECRET: "supersecretjwt123"
+    depends_on:
+      - auth-db
+    networks:
+      - internal-net
+
+  # ============================
+  # AUTH DATABASE (MONGO)
+  # ============================
+  auth-db:
+    image: mongo:6.0
+    container_name: auth-db
+    restart: always
+    volumes:
+      - auth-data:/data/db
+    networks:
+      - internal-net
+
+  # ============================
+  # POSTGRES FOR ACADEMIC SERVICE
+  # ============================
+  postgres-db:
+    image: postgres:15
+    container_name: postgres-db
+    restart: always
+    environment:
+      POSTGRES_DB: products
+      POSTGRES_USER: productuser
+      POSTGRES_PASSWORD: productpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - internal-net
+
+  # ============================
+  # ACADEMIC SERVICE (FASTAPI)
+  # ============================
+  acad-service:
+    build: ./acad-service
+    container_name: acad-service
+    ports:
+      - "3002:3002"
+    environment:
+      DB_HOST: postgres-db      # FIXED!!
+      DB_PORT: 5432
+      DB_NAME: products
+      DB_USER: productuser
+      DB_PASSWORD: productpass
+    depends_on:
+      - postgres-db
+    networks:
+      - internal-net
+
+# ============================
+# NETWORK & VOLUMES
+# ============================
+networks:
+  internal-net:
+    driver: bridge
+
+volumes:
+  auth-data:
+  postgres-data:
+
+
